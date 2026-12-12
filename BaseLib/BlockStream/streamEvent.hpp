@@ -107,7 +107,7 @@ namespace babelwires {
         /// The number of bytes from the address of this event to the address of the next event.
         std::uint16_t m_numBytesToNextEvent = 0;
 
-        /// The number of bytes from the address of the preview event to the address of this event.
+        /// The number of bytes from the address of the previous event to the address of this event.
         std::uint16_t m_numBytesFromPreviousEvent = 0;
     };
 } // namespace babelwires

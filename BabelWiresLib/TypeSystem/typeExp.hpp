@@ -29,10 +29,13 @@ namespace babelwires {
     /// Holds the arguments to a TypeConstructor.
     class BABELWIRESLIB_API TypeConstructorArguments {
       public:
-        TypeConstructorArguments() = default;
+        // Define the special members after TypeExp is complete so vector operations do not use an incomplete type.
+        TypeConstructorArguments();
+        TypeConstructorArguments(const TypeConstructorArguments&);
         TypeConstructorArguments(std::vector<TypeExp> typeArguments);
         TypeConstructorArguments(std::vector<TypeExp> typeArguments, std::vector<ValueHolder> valueArguments);
         ~TypeConstructorArguments();
+        TypeConstructorArguments& operator=(const TypeConstructorArguments&);
 
         const std::vector<TypeExp>& getTypeArguments() const { return m_typeArguments; }
         std::vector<TypeExp>& getTypeArguments() { return m_typeArguments; }

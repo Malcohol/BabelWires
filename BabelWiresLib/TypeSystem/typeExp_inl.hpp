@@ -1,3 +1,7 @@
+inline babelwires::TypeConstructorArguments::TypeConstructorArguments() = default;
+
+inline babelwires::TypeConstructorArguments::TypeConstructorArguments(const TypeConstructorArguments&) = default;
+
 inline babelwires::TypeConstructorArguments::TypeConstructorArguments(std::vector<TypeExp> typeArguments)
     : m_typeArguments(std::move(typeArguments)) {}
 
@@ -12,6 +16,9 @@ inline babelwires::TypeConstructorArguments::TypeConstructorArguments(std::vecto
 }
 
 inline babelwires::TypeConstructorArguments::~TypeConstructorArguments() = default;
+
+inline babelwires::TypeConstructorArguments&
+babelwires::TypeConstructorArguments::operator=(const TypeConstructorArguments&) = default;
 
 inline babelwires::TypeExp::TypeExp(TypeConstructorId typeConstructorId, TypeExp typeExp0) 
     : TypeExp(typeConstructorId, TypeConstructorArguments{{std::move(typeExp0)}}) {}

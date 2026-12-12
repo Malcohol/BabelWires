@@ -15,6 +15,7 @@
 #include <cmath>
 #include <ostream>
 #include <sstream>
+#include <iomanip>
 
 namespace {
     constexpr bool isDigit(char c) {
@@ -36,6 +37,36 @@ namespace {
         return static_cast<std::uint64_t>(-(value + 1)) + 1;
     }
 
+    std::string toStringHelper(babelwires::Fixed::NativeType numerator, int precision, int minDisplayPrecision) {
+        assert(precision >= 0);
+        assert(minDisplayPrecision >= 0);
+        assert(minDisplayPrecision <= precision);
+        std::ostringstream oss;
+        if (precision == 0) {
+            oss << numerator;
+        } else {
+            const std::uint64_t factor = pow10(precision);
+            const std::uint64_t magnitude = abs64(numerator);
+            const std::uint64_t integerPart = magnitude / factor;
+            const std::uint64_t fractionalPart = magnitude % factor;
+            if (numerator < 0) {
+                oss << '-';
+            }
+            oss << integerPart;
+            if ((minDisplayPrecision > 0) || (fractionalPart != 0)) {
+                // Ensure the fractional part has the required number of leading zeroes.
+                const std::string fractionalPartStr = std::to_string(factor + fractionalPart);
+                std::string_view fractionalPartView = fractionalPartStr.c_str() + 1;
+                // Trim trailing zeros if the fractional part is longer than the minimum display precision
+                while ((fractionalPartView.length() > static_cast<std::size_t>(minDisplayPrecision)) && (fractionalPartView.back() == '0')) {
+                    fractionalPartView.remove_suffix(1);
+                }
+                oss << '.' << fractionalPartView;
+            }
+        }
+        return oss.str();
+    }
+
 } // namespace
 
 babelwires::Fixed::Fixed() = default;
@@ -45,6 +76,44 @@ babelwires::Fixed::Fixed(NativeType numerator, int precision)
     , m_precision(precision) {
     assert(precision >= 0);
     assert(precision <= s_maxPrecision);
+}
+
+babelwires::ResultT<babelwires::Fixed> babelwires::Fixed::fromDouble(double value, int precision) {
+    assert(precision >= 0);
+    assert(precision <= s_maxPrecision);
+
+    if (!std::isfinite(value)) {
+        return Error() << "Cannot convert non-finite double to Fixed";
+    }
+
+    const double scaledValue = std::round(value * static_cast<double>(pow10(precision)));
+    if (scaledValue > static_cast<double>(std::numeric_limits<NativeType>::max())
+        || scaledValue < static_cast<double>(std::numeric_limits<NativeType>::min())) {
+        return Error() << "Fixed value " << value << " overflows when converted to precision " << precision;
+    }
+    return Fixed(static_cast<NativeType>(scaledValue), precision);
+}
+
+babelwires::Fixed babelwires::Fixed::tryFromDouble(double value, int precision) {
+    assert(precision >= 0);
+    assert(precision <= s_maxPrecision);
+
+    if (!std::isfinite(value)) {
+        return Fixed(0, precision);
+    }
+
+    const double scaledValue = std::round(value * static_cast<double>(pow10(precision)));
+    if (scaledValue > static_cast<double>(std::numeric_limits<NativeType>::max())) {
+        return Fixed(std::numeric_limits<NativeType>::max(), precision);
+    }
+    if (scaledValue < static_cast<double>(std::numeric_limits<NativeType>::min())) {
+        return Fixed(std::numeric_limits<NativeType>::min(), precision);
+    }
+    return Fixed(static_cast<NativeType>(scaledValue), precision);
+}
+
+babelwires::Fixed babelwires::Fixed::assertFromDouble(double value, int precision) {
+    return ASSERT_NO_ERROR(fromDouble(value, precision));
 }
 
 babelwires::ResultT<babelwires::Fixed> babelwires::Fixed::fromFixed(Fixed value, int precision) {
@@ -157,26 +226,17 @@ bool babelwires::Fixed::operator>=(const Fixed& other) const {
 }
 
 std::string babelwires::Fixed::toString() const {
-    if (m_precision == 0) {
-        return std::to_string(m_numerator);
-    }
-    const std::uint64_t factor = pow10(m_precision);
-    const std::uint64_t magnitude = abs64(m_numerator);
-    const std::uint64_t whole = magnitude / factor;
-    const std::uint64_t fractional = magnitude % factor;
+    // For display, only show the necessary precision.
+    return toStringHelper(m_numerator, m_precision, 0);
+}
 
-    std::string fractionText = std::to_string(fractional);
-    const std::size_t requiredDigits = static_cast<std::size_t>(m_precision);
-    if (fractionText.size() < requiredDigits) {
-        fractionText.insert(0, requiredDigits - fractionText.size(), '0');
-    }
+std::string babelwires::Fixed::serializeToString() const {
+    // For serialization, we always use the full precision to ensure exact reconstruction.
+    return toStringHelper(m_numerator, m_precision, m_precision);
+}
 
-    std::ostringstream os;
-    if (m_numerator < 0) {
-        os << '-';
-    }
-    os << whole << '.' << fractionText;
-    return os.str();
+double babelwires::Fixed::toDouble() const {
+    return static_cast<double>(m_numerator) / static_cast<double>(pow10(m_precision));
 }
 
 babelwires::ResultT<babelwires::Fixed> babelwires::Fixed::deserializeFromString(std::string_view str) {
