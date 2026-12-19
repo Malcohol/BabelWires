@@ -51,6 +51,34 @@ TEST(RationalTest, nearLimits) {
     EXPECT_EQ(tiny * 2, halfAsTiny);
 }
 
+TEST(RationalTest, wideComponentsReduceBeforeStoring) {
+    const std::uint64_t big = std::uint64_t{1} << 31;
+    EXPECT_EQ(Rational(big, 4), Rational(536870912));
+
+    const std::int64_t numerator = std::int64_t{1000000000} * 131068;
+    EXPECT_EQ(Rational(numerator, 131068), Rational(1000000000));
+    EXPECT_EQ(Rational(-numerator, 131068), Rational(-1000000000));
+    EXPECT_EQ(Rational(numerator, -131068), Rational(-1000000000));
+    EXPECT_EQ(Rational(-numerator, -131068), Rational(1000000000));
+}
+
+TEST(RationalTest, wideComponentsHandleSignedLimits) {
+    const auto bigMin = std::numeric_limits<Rational::BigType>::min();
+    const auto bigMax = std::numeric_limits<Rational::BigType>::max();
+    const auto componentMin = std::numeric_limits<Rational::ComponentType>::min();
+    const auto componentMax = std::numeric_limits<Rational::ComponentType>::max();
+
+    EXPECT_EQ(Rational(bigMin, bigMin), Rational(1));
+    // 2³³/−2⁶³ = −1/2³⁰
+    EXPECT_EQ(Rational(std::int64_t{1} << 33, bigMin), Rational(-1, std::int64_t{1} << 30));
+    EXPECT_EQ(Rational(bigMin, 1), Rational(componentMin));
+    EXPECT_EQ(Rational(bigMax, 1), Rational(componentMax));
+
+    const Rational minFraction(bigMin, std::int64_t{3} << 32);
+    EXPECT_EQ(minFraction.getNumerator(), componentMin);
+    EXPECT_EQ(minFraction.getDenominator(), 3);
+}
+
 TEST(RationalTest, boolOperators) {
     EXPECT_TRUE(Rational(1, 2) == Rational(50, 100));
     EXPECT_FALSE(Rational(1, 2) != Rational(50, 100));
@@ -82,6 +110,9 @@ TEST(RationalTest, toString) {
     EXPECT_EQ(Rational(-3, 2).toString(), "-1 1/2");
     EXPECT_EQ(Rational(5, 5).toString(), "1");
     EXPECT_EQ(Rational(0, 5).toString(), "0");
+
+    const auto componentMin = std::numeric_limits<Rational::ComponentType>::min();
+    EXPECT_EQ(Rational(componentMin, 3).toString(), "-715827882 2/3");
 }
 
 TEST(RationalTest, toHtmlString) {
@@ -91,6 +122,9 @@ TEST(RationalTest, toHtmlString) {
     EXPECT_EQ(Rational(-3, 2).toHtmlString(), "-1<sup>1</sup>&frasl;<sub>2</sub>");
     EXPECT_EQ(Rational(5, 5).toHtmlString(), "1");
     EXPECT_EQ(Rational(0, 5).toHtmlString(), "0");
+
+    const auto componentMin = std::numeric_limits<Rational::ComponentType>::min();
+    EXPECT_EQ(Rational(componentMin, 3).toHtmlString(), "-715827882<sup>2</sup>&frasl;<sub>3</sub>");
 }
 
 TEST(RationalTest, partialParse) {
@@ -148,6 +182,9 @@ TEST(RationalTest, deserializeFromString) {
     EXPECT_EQ(*Rational::deserializeFromString("1"), Rational(1));
     EXPECT_EQ(*Rational::deserializeFromString("-1"), Rational(-1));
     EXPECT_EQ(*Rational::deserializeFromString("-1/2"), Rational(-1, 2));
+    auto parsedImproperFraction = Rational::deserializeFromString("-2147483648/3");
+    ASSERT_TRUE(parsedImproperFraction);
+    EXPECT_EQ(*parsedImproperFraction, Rational(std::numeric_limits<Rational::ComponentType>::min(), 3));
 
     EXPECT_FALSE(Rational::deserializeFromString("a").has_value());
     EXPECT_FALSE(Rational::deserializeFromString("--1").has_value());
@@ -158,6 +195,10 @@ TEST(RationalTest, deserializeFromString) {
     EXPECT_FALSE(Rational::deserializeFromString("1/02").has_value());
     EXPECT_FALSE(Rational::deserializeFromString("1/2/3").has_value());
     EXPECT_FALSE(Rational::deserializeFromString("1/-3").has_value());
+    EXPECT_FALSE(Rational::deserializeFromString("2147483648").has_value());
+    EXPECT_FALSE(Rational::deserializeFromString("-2147483649").has_value());
+    EXPECT_FALSE(Rational::deserializeFromString("2147483647 1/2").has_value());
+    EXPECT_FALSE(Rational::deserializeFromString("21474836479 21474836479/21474836479").has_value());
 }
 
 TEST(RationalTest, serializeDeserialize) {
@@ -171,6 +212,9 @@ TEST(RationalTest, serializeDeserialize) {
     EXPECT_TRUE(serializeAndDeserialize(Rational(-1, 2)));
     EXPECT_TRUE(serializeAndDeserialize(Rational(3, 2)));
     EXPECT_TRUE(serializeAndDeserialize(Rational(-3, 2)));
+    const auto componentMin = std::numeric_limits<Rational::ComponentType>::min();
+    EXPECT_TRUE(serializeAndDeserialize(Rational(componentMin)));
+    EXPECT_TRUE(serializeAndDeserialize(Rational(componentMin, 3)));
 }
 
 TEST(RationalTest, hash) {

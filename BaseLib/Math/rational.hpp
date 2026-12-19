@@ -23,11 +23,13 @@ namespace babelwires {
     class BASELIB_API Rational {
       public:
         using ComponentType = std::int32_t;
+        using BigType = std::int64_t;
 
         constexpr Rational(ComponentType numerator = 0)
             : m_numerator(numerator)
             , m_denominator(1) {}
-        Rational(ComponentType numerator, ComponentType denominator);
+        /// Reduce the inputs before storing them, approximating if the reduced value does not fit.
+        Rational(BigType numerator, BigType denominator);
 
         ComponentType getNumerator() const { return m_numerator; }
         ComponentType getDenominator() const { return m_denominator; }
@@ -72,7 +74,6 @@ namespace babelwires {
         std::tuple<int, Rational> divmod(Rational x) const;
 
       private:
-        using BigType = std::int64_t;
         void setComponents(BigType numerator, BigType denominator);
 
       private:
