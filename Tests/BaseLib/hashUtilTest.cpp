@@ -51,3 +51,13 @@ TEST(Hash, stableStringHash) {
     EXPECT_EQ(babelwires::hash::stableStringHash(fixedText), expectedHash);
     EXPECT_EQ(babelwires::hash::stableStringHash(dynamicText), expectedHash);
 }
+
+TEST(Hash, hashOfOptional) {
+    std::optional<int> empty;
+    std::optional<int> zero = 0;
+    std::optional<int> one = 1;
+
+    EXPECT_NE(babelwires::hash::hashOf(empty), babelwires::hash::hashOf(zero));
+    EXPECT_NE(babelwires::hash::hashOf(empty), babelwires::hash::hashOf(one));
+    EXPECT_NE(babelwires::hash::hashOf(zero), babelwires::hash::hashOf(one));
+}
