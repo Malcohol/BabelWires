@@ -9,8 +9,6 @@ Main project structure:
 * `BabelWiresLib` - Type system, data flow processing, management of project state, etc.
 * `BabelWiresQtUi` - Qt-based UI for BabelWires.
 * `Domains` - Domain-specific libraries
-* `Domains/Music` - Music sequence data types and processing.
-* `Domains/Music/Plugins` - Plugins providing support for specific music sequence formats, e.g. SMF (standard MIDI files).
 
 Tests:
 * Tests are found in various folders named `Tests` throughout the project. Examples:
@@ -45,6 +43,10 @@ Other:
 * An implementation node can follow the documentation comment, but should use `//`.
 * Files headers alone use `/** */` style comments.
 * The `/* */` style should never be used for regular commenting. It is reserved for easily commenting out blocks of code when iterating.
+
+## Documentation
+
+* Favour documenting classes, methods and functions using documentation comments in source code (usually header files) rather than in separate documentation files.
 
 ## Assertions
 
@@ -95,7 +97,10 @@ Except during static initialization, Identifiers can be created on-the-fly using
 
 ## TODOs
 
-* High-level TODOs for the framework (including bugs and features) are maintained in `Docs\TODO.md`.
-* Domains carry their own TODO list (e.g. `Domains\Music\Docs\TODO.md`)
+* High-level TODOs for the framework (including bugs and features) are maintained in `Docs/TODO.md`.
 * Low-level TODOs can be captured in code with `// TODO ` comments.
 * When a potential improvement or fix requires some consideration, `// MAYBEDO ` should be used instead.
+
+## See also
+
+Domains and plugins may carry their own developerDocs file. See Domains/Music/Docs/developerDocs.md for example.
