@@ -118,14 +118,17 @@ if(BUILD_TESTING)
     # Note: Registering individual tests with Ctest is far too slow, so we just use CTest as registry for the test executables, mainly for CI.
     function(register_test_executable targetName)
         add_test(NAME ${targetName} COMMAND $<TARGET_FILE:${targetName}>)
+        # Fail promptly if a test hangs, e.g. on a modal error dialog.
+        set_tests_properties(${targetName} PROPERTIES TIMEOUT 300)
 
         if(NOT BUILD_SHARED_LIBS)
             return()
         endif()
 
         if(WIN32)
+            # ENVIRONMENT is a ;-separated list, so it can't be used to set PATH on Windows.
             set_tests_properties(${targetName} PROPERTIES
-                ENVIRONMENT "PATH=$<TARGET_FILE_DIR:${targetName}>;$ENV{PATH}")
+                ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:${targetName}>")
         elseif(APPLE)
             set_tests_properties(${targetName} PROPERTIES
                 ENVIRONMENT "DYLD_LIBRARY_PATH=$<TARGET_FILE_DIR:${targetName}>:$ENV{DYLD_LIBRARY_PATH}")
