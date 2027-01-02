@@ -120,7 +120,33 @@ namespace {
         // In real examples, a shared_ptr to an immutable value could be a good choice.
         std::unique_ptr<Payload> m_payload;
     };
+
+    struct EventWithInlinePayload : babelwires::StreamEvent {
+        STREAM_EVENT(EventWithInlinePayload);
+
+        EventWithInlinePayload(int& constructions, int& destructions)
+            : m_payload(constructions, destructions) {}
+
+        Payload m_payload;
+    };
 } // namespace
+
+TEST(StreamEventHolder, ReleasedEventIsDestroyed) {
+    int constructions = 0;
+    int destructions = 0;
+    {
+        babelwires::StreamEventHolder<EventWithInlinePayload> holder(EventWithInlinePayload(constructions, destructions));
+        const int beforeRelease = destructions;
+        {
+            EventWithInlinePayload moved(holder.release());
+            EXPECT_FALSE(holder.hasEvent());
+        }
+        EXPECT_EQ(destructions, beforeRelease + 1);
+        holder.reset();
+        EXPECT_EQ(destructions, beforeRelease + 2);
+    }
+    EXPECT_EQ(constructions, destructions);
+}
 
 TEST(StreamEventHolder, PayloadTest) {
     int payloadConstructionCounter = 0;
