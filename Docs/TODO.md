@@ -146,4 +146,10 @@ Improvements:
 * TypeConstructor caches could build up excess entries containing stale weakPtrs. These could be cleaned up every N type construction.
 * Serialization:
   - No distinction is made between object arrays that have a fixed element type and those where subclasses are permitted. In Yaml, this means that type tags get repeated for every element. It _may_ be possible to determine this using traits.
-
+* Serialization:
+  - Rather than use discriminators in files with a look-up table at the end, use the UUID directly in the fields.
+    - Foo'9aa73d97-4f7b-4fb3-b57d-e5be55c4e659
+  - While reducing readability, it significantly improves mergeability
+* Hashing:
+  - specialize hashes for string literals 
+  - specialize hashes for objects with a getHash method.
