@@ -88,21 +88,28 @@ namespace babelwires {
 
         /// This just makes the carried event available for moving.
         EVENT&& release() { 
+            assert(m_event);
             EVENT* event = m_event;
             m_event = nullptr;
+            m_releasedEvent = event;
             return std::move(*event);
         }
 
-        /// Destroy the contained event if there is one.
+        /// Destroy the contained or released event if there is one.
         void reset() {
             if (m_event) {
                 m_event->~EVENT();
                 m_event = nullptr;
+            }
+            if (m_releasedEvent) {
+                m_releasedEvent->~EVENT();
+                m_releasedEvent = nullptr;
             }
         }
 
       private:
         alignas(c_maxEventAlign) std::uint8_t m_buffer[c_maxEventSize];
         EVENT* m_event = nullptr;
+        EVENT* m_releasedEvent = nullptr;
     };
 } // namespace babelwires
